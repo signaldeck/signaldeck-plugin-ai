@@ -153,7 +153,10 @@ class MCPRuntime:
                 "By DEFAULT (include_points=false), the tool "
                 "returns AGGREGATE STATISTICS over ALL measurements in the "
                 "selected interval: count, numeric_count, minimum, maximum, "
-                "mean, first_time and last_time. With include_points=true "
+                "mean, minimum_time, maximum_time, first_time and last_time. "
+                "Extremum timestamps identify the first chronological occurrence "
+                "of each numeric extremum, preserving the measurement's UTC offset. "
+                "With include_points=true "
                 "it ADDITIONALLY returns ALL timestamp/value measurements "
                 "without sampling or truncation. When cli-agent supports "
                 "session files and OS read, the complete result is kept in "
@@ -188,8 +191,8 @@ class MCPRuntime:
                 include_points: Annotated[bool, Field(
                     description=(
                         "Default false: return only aggregate statistics "
-                        "(count, numeric_count, min/max/mean and first/last "
-                        "timestamps), calculated over ALL measurements in "
+                        "(count, numeric_count, min/max/mean, minimum_time, "
+                        "maximum_time and first/last timestamps), calculated over ALL measurements in "
                         "the selected interval. No individual points are returned. "
                         "True: include every timestamp/value measurement, "
                         "with no sampling. cli-agent can store the full "

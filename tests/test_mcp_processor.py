@@ -289,6 +289,23 @@ def test_history_preserves_source_offsets_and_orders_dst_fallback_by_instant():
     assert result["statistics"]["last_time"].endswith("+01:00")
 
 
+def test_extremum_times_use_first_absolute_instant_across_dst_fallback():
+    processor, provider = make_processor()
+    provider.getMethodValue = lambda name, **kwargs: {
+        "2026-10-25T02:10:00+01:00": 10.0,
+        "2026-10-25T02:20:00+01:00": 20.0,
+        "2026-10-25T02:40:00+02:00": 10.0,
+        "2026-10-25T02:50:00+02:00": 20.0,
+    }
+    result = processor.read_history(
+        "keller_hist", start="2026-10-25T00:00:00Z",
+        end="2026-10-25T02:00:00Z", include_points=False,
+    )
+    assert "points" not in result
+    assert result["statistics"]["minimum_time"] == "2026-10-25T02:40:00+02:00"
+    assert result["statistics"]["maximum_time"] == "2026-10-25T02:50:00+02:00"
+
+
 def test_history_rejects_naive_measurement_timestamps_instead_of_guessing_timezone():
     processor, provider = make_processor()
     provider.getMethodValue = lambda name, **kwargs: {"2026-10-24T12:00:00": 1.0}
@@ -330,6 +347,8 @@ def test_history_filters_before_stats_and_bounded_sampling():
     assert result["statistics"] == {
         "count": 3, "numeric_count": 3, "minimum": 10.0,
         "maximum": 30.0, "mean": 20.0,
+        "minimum_time": "2026-10-24T07:00:00+00:00",
+        "maximum_time": "2026-10-24T07:59:59+00:00",
         "first_time": "2026-10-24T07:00:00+00:00",
         "last_time": "2026-10-24T07:59:59+00:00",
     }

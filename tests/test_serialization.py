@@ -19,8 +19,53 @@ def test_statistics_use_entire_series_not_sample():
     points = series_points({"2026-10-01": 10, "2026-10-02": 50, "2026-10-03": 20}, day=1)
     result = summarize_points(points)
     assert result["maximum"] == 50
+    assert result["maximum_time"] == "2026-10-02T00:00:00"
+    assert result["minimum_time"] == "2026-10-01T00:00:00"
     assert result["count"] == 3
     assert len(bounded_sample(points, 2)) == 2
+
+
+def test_extremum_times_use_first_numeric_occurrence():
+    points = series_points({
+        "2026-10-01T08:00:00+02:00": None,
+        "2026-10-01T08:10:00+02:00": 10,
+        "2026-10-01T08:20:00+02:00": 30,
+        "2026-10-01T08:30:00+02:00": False,
+        "2026-10-01T08:40:00+02:00": 10.0,
+        "2026-10-01T08:50:00+02:00": 30.0,
+    }, day=0)
+    assert summarize_points(points) == {
+        "count": 6, "numeric_count": 4,
+        "minimum": 10, "maximum": 30, "mean": 20.0,
+        "minimum_time": "2026-10-01T08:10:00+02:00",
+        "maximum_time": "2026-10-01T08:20:00+02:00",
+        "first_time": "2026-10-01T08:00:00+02:00",
+        "last_time": "2026-10-01T08:50:00+02:00",
+    }
+
+
+def test_extremum_times_for_empty_or_non_numeric_history():
+    assert summarize_points([]) == {"count": 0, "numeric_count": 0}
+    points = series_points({
+        "2026-10-01T08:00:00Z": None,
+        "2026-10-01T08:10:00Z": True,
+        "2026-10-01T08:20:00Z": "unavailable",
+        "2026-10-01T08:30:00Z": float("nan"),
+    }, day=0)
+    assert summarize_points(points) == {
+        "count": 4, "numeric_count": 0,
+        "first_time": "2026-10-01T08:00:00+00:00",
+        "last_time": "2026-10-01T08:30:00+00:00",
+    }
+
+
+def test_constant_history_uses_same_first_timestamp_for_both_extrema():
+    points = series_points({
+        "2026-10-01T08:00:00Z": 18.5,
+        "2026-10-01T08:10:00Z": 18.5,
+    }, day=0)
+    stats = summarize_points(points)
+    assert stats["minimum_time"] == stats["maximum_time"] == points[0]["time"]
 
 
 def test_sampling_includes_endpoints():

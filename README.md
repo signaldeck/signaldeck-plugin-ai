@@ -348,8 +348,13 @@ for every intersecting **UTC calendar day**, using aware UTC midnight,
 `days=0`, and `fullDay=True`. It deduplicates the returned points, then filters
 by the exact half-open interval. This works across midnight and DST changes,
 regardless of the datastore's configured timezone. Numeric statistics are
-computed over the filtered points; raw records can be returned using the
-cli-agent metadata/file handoff. Individual history mappings restrict elapsed
+computed over the entire filtered series, including when `include_points=false`.
+For numeric measurements, `statistics.minimum_time` and
+`statistics.maximum_time` return the source ISO 8601 timestamp of the first
+chronological occurrence of the respective extremum (including its original
+UTC offset). Both fields are omitted when there are no numeric measurements.
+They are independent of any sampling of returned points. Raw records can be
+returned using the cli-agent metadata/file handoff. Individual history mappings restrict elapsed
 duration via `max_days`.
 
 For `mode=range`, an exported method receives aware UTC midnight as `date`
