@@ -162,16 +162,21 @@ def merge_history_points(
 
 
 def summarize_points(points: list[dict[str, Any]]) -> dict[str, Any]:
+    """Summarize chronologically ordered points; ties use the first occurrence."""
     numeric = [
-        p["value"] for p in points
+        p for p in points
         if isinstance(p["value"], (float, int)) and not isinstance(p["value"], bool)
     ]
     result: dict[str, Any] = {"count": len(points), "numeric_count": len(numeric)}
     if numeric:
+        minimum_point = min(numeric, key=lambda p: p["value"])
+        maximum_point = max(numeric, key=lambda p: p["value"])
         result.update(
-            minimum=min(numeric),
-            maximum=max(numeric),
-            mean=sum(numeric) / len(numeric),
+            minimum=minimum_point["value"],
+            maximum=maximum_point["value"],
+            mean=sum(p["value"] for p in numeric) / len(numeric),
+            minimum_time=minimum_point["time"],
+            maximum_time=maximum_point["time"],
         )
     if points:
         result.update(first_time=points[0]["time"], last_time=points[-1]["time"])

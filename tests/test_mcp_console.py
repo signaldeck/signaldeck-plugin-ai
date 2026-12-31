@@ -179,6 +179,18 @@ def test_history_mcp_returns_all_records_with_compact_metadata(monkeypatch, cons
     assert meta["row_count"] == 1205
     assert "points" not in meta
     assert meta["statistics"]["mean"] == 602.0
+    assert meta["statistics"]["minimum_time"] == start.isoformat()
+    assert meta["statistics"]["maximum_time"] == (
+        start + timedelta(minutes=1204)
+    ).isoformat()
+    assert meta["statistics"] == result.structuredContent["statistics"]
+
+    only_stats = asyncio.run(processor.runtime.mcp.call_tool("get_history", {
+        "name": "hist_temp_garten", "start": "2026-10-24T00:00:00Z",
+        "end": "2026-10-25T00:00:00Z", "include_points": False,
+    }))
+    assert "points" not in only_stats.structuredContent
+    assert only_stats.structuredContent["statistics"] == meta["statistics"]
 
 
 def test_history_diagnostic_accepts_more_than_10000_complete_points(monkeypatch, console_processor):
